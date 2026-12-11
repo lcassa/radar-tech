@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar tech</title>
+<meta name="claude:search" content="Feed pessoal em rolagem vertical, no estilo Shorts, com vídeos curtos sobre novidades técnicas de CSS e web, Qt, Rust e interfaces de jogos. Cada cartão traz tema, canal, resumo em português e um botão que abre o vídeo no YouTube. Dá pra filtrar por tema, salvar e esconder itens. Tema escuro com cores fortes por assunto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--card:#14171c;--ink:#f3f4f6;--dim:#a3a9b3;--line:#262a31;--css:#ff4f9a;--qt:#41cd52;--rust:#ff7a1a;--game:#2ed3f0}
+:root[data-theme=light]{color-scheme:light;--bg:#eef0f3;--card:#ffffff;--ink:#101317;--dim:#555c66;--line:#d9dde3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;height:100dvh}
+.side{display:none}
+.top{position:fixed;inset:0 0 auto;z-index:5;display:flex;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(var(--bg),transparent)}
+.top h1{font-size:18px;margin:0 6px 0 0;font-weight:800;white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(min-width:900px){
+ .app{grid-template-columns:300px minmax(0,1fr)}
+ .top{display:none}
+ .side{display:flex;flex-direction:column;gap:20px;padding:28px 24px;border-right:1px solid var(--line);overflow-y:auto}
+ .side h1{font-size:34px;line-height:1.05;margin:0}
+ .side p{margin:0;color:var(--dim);font-size:15px}
+ .side .chips{flex-wrap:wrap;overflow:visible}
+ .side h2{font-size:14px;margin:0 0 8px;color:var(--dim);font-weight:700}
+ .keys{font-size:13px;color:var(--dim)}
+ kbd{font:12px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+}
+</style>
+<div class="app">
+<aside class="side">
+ <h1>Radar tech</h1>
+ <p>Novidades técnicas em vídeo, com curadoria pra você: CSS e web, Qt, Rust e interfaces de jogos.</p>
+ <div><h2>Temas</h2><div class="chips" data-chips></div></div>
+ <div><h2>Canais acompanhados</h2><div id="chan"></div></div>
+ <p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> navegar · <kbd>Enter</kbd> assistir · <kbd>S</kbd> salvar</p>
+</aside>
+<header class="top"><h1>Radar</h1><div class="chips" data-chips></div></header>
+
+<style>
+.feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.card{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--card);position:relative;overflow:hidden}
+.viz{display:grid;place-items:center;padding:72px 22px 12px;background:var(--c);color:#0b0d10;position:relative}
+.viz pre{margin:0;font:500 clamp(14px,4.2vw,19px)/1.5 "JetBrains Mono",monospace;background:#0b0d10;color:#f3f4f6;padding:18px 20px;border-radius:14px;max-width:100%;overflow-x:auto;box-shadow:0 18px 40px #0005}
+.big{position:absolute;right:-8px;bottom:-30px;font:800 clamp(110px,34vw,190px)/1 Archivo,sans-serif;opacity:.16;letter-spacing:-.04em;pointer-events:none}
+.meta{display:flex;flex-wrap:wrap;gap:6px;position:absolute;top:66px;left:18px}
+.tag{background:#0b0d10;color:#fff;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.tag.l{background:#fff;color:#0b0d10}
+.body{padding:18px 20px 22px;display:grid;gap:10px}
+.src{font-size:14px;color:var(--dim);font-weight:700}
+.card h2{font-size:clamp(22px,5.6vw,30px);line-height:1.1;margin:0}
+.card p{margin:0;color:var(--dim);max-width:62ch}
+.acts{display:flex;gap:8px;margin-top:6px}
+.watch{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;background:var(--c);color:#0b0d10;font-weight:800;text-decoration:none;font-size:17px}
+.ib{min-width:50px;min-height:50px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center}
+.ib[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ib svg{width:22px;height:22px}
+.vid{position:absolute;inset:100px 0 0;background:#000;display:none}
+.vid.on{display:block}
+.vid iframe{width:100%;height:100%;border:0;display:block}
+#warn{position:fixed;inset:auto 12px 12px;z-index:10;background:#ffd84a;color:#101418;padding:12px 14px;border-radius:12px;font-size:14px;display:none}
+#warn code{font:13px "JetBrains Mono",monospace;background:#0001;padding:1px 4px;border-radius:4px}
+@media(min-width:900px){.vid{inset:56px 0 0}}
+.end{display:grid;place-items:center;text-align:center;padding:40px 24px;gap:12px}
+.end h2{font-size:30px}
+@media(min-width:900px){
+ .feed{padding:16px 0}
+ .card{height:calc(100dvh - 32px);max-width:520px;margin:0 auto 16px;border-radius:22px;border:1px solid var(--line)}
+ .viz{padding-top:28px}.meta{top:18px}
+}
+</style>
+<main class="feed" id="feed" tabindex="-1"></main>
+</div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;transition:transform .2s;font-weight:700;font-size:15px}
+#toast.on{transform:translate(-50%,0)}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;min-height:36px}
+</style>
+<div id="warn">Os vídeos só tocam com a página servida por um servidor local. Na pasta deste arquivo, rode <code>python3 -m http.server 8000</code> e abra <code>http://localhost:8000</code>.</div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo">Desfazer</button></div>
+
+<script>
+{
+const T={css:{n:'CSS e web',c:'var(--css)',g:'css'},qt:{n:'Qt',c:'var(--qt)',g:'Qt'},rust:{n:'Rust',c:'var(--rust)',g:'rs'},game:{n:'UI de jogos',c:'var(--game)',g:'HUD'}};
+const V=[
+{id:'L2RT3HaYN98',t:'qt',src:'Qt',ti:'Qt Canvas Painter em 1 minuto',d:'Teaser do novo módulo de desenho 2D acelerado por GPU do Qt 6.11, com gradientes, sombras, padrões e pincéis com shader direto no Qt Quick.',dur:'~1 min',short:1,code:'import QtCanvasPainter\n\nCanvasPainterItem {\n  // 2D acelerado\n}'},
+{id:'oKcrTBjmOio',t:'css',src:'CSS Weekly',ti:'corner-shape: além do border-radius',d:'Cantos chanfrados, côncavos, recortados e squircle com uma propriedade. Mostra o superellipse() e como animar a troca de formato.',dur:'curto',short:1,code:'.card {\n  border-radius: 24px;\n  corner-shape: squircle;\n}\n.card:hover {\n  corner-shape: scoop;\n}'},
+{id:'e9fDnruqBJ8',t:'css',src:'Chrome for Developers',ti:'CSS Wrapped 2026',d:'A retrospectiva anual do time do Chrome com o que chegou em CSS e HTML neste ano: invokers, transições, efeitos de rolagem, form controls e novas formas de renderizar HTML.',dur:'Dez 2026',code:'<button\n  commandfor="menu"\n  command="toggle-popover">\n  Menu\n</button>'},
+{id:'RX-dcQWcU2w',t:'qt',src:'Qt',ti:'Qt 6.11: os destaques da versão',d:'Canvas Painter, iluminação global e reflexos em tempo real no Qt Quick 3D (SSGI e SSR) e o novo TaskTree pra escrever fluxos assíncronos em C++ de forma declarativa.',dur:'release',code:'SceneEnvironment {\n  // novo no 6.11\n  // SSGI + SSR\n}'},
+{id:'DNXEORSk4GU',t:'css',src:'Kevin Powell',ti:'Popover + anchor positioning',d:'Como prender um elemento a outro só com CSS: menus e tooltips que seguem o botão e mudam de lado quando falta espaço. É o recurso que os devs elegeram como favorito no State of CSS 2026.',dur:'20:44',code:'.btn { anchor-name: --menu; }\n\n.pop {\n  position-anchor: --menu;\n  position-area: bottom;\n}'},
+{id:'meEXag1XCFw',t:'rust',src:'ForrestKnight',ti:'Por que todo mundo está migrando pra Rust (e por que talvez você não deva)',d:'Forrest explica por que Rust é tão admirado, como se compara a outras linguagens, como é escrever Rust no dia a dia e onde ele deixa a desejar.',dur:'vídeo longo',code:'fn main() {\n  let s = String::from("radar");\n  let r = &s; // empréstimo\n  println!("{r}");\n}'},
+{id:'L2HQkTA4pmY',t:'qt',src:'Qt',ti:'Qt 6.10: Flexbox no QML e animações vetoriais',d:'FlexboxLayout chega ao Qt Quick, animações SVG e Lottie ficam nativas e os estilos passam a seguir o alto contraste do sistema.',dur:'release',code:'FlexboxLayout {\n  wrap: FlexboxLayout.Wrap\n  justifyContent:\n    FlexboxLayout.JustifySpaceBetween\n}'},
+{id:'r_BPJzNPF6M',t:'game',src:'Ars Technica',ti:'A interface que quase matou Slay the Spire',d:'Os criadores contam como a primeira versão da UI quase afundou o jogo e o que mudaram pra deixar as intenções dos inimigos legíveis num relance.',dur:'War Stories',code:'intent: ATTACK 12\nblock: 5\nenergy: 3/3'},
+{id:'v6RxJsk8otY',t:'rust',src:'No Boilerplate',ti:'O que torna Rust diferente?',d:'Vídeo rápido e denso, no estilo do canal: as ideias de Rust que mudam a forma de pensar o código.',dur:'12:37',code:'match result {\n  Ok(v)  => use_it(v),\n  Err(e) => log(e),\n}'},
+{id:'0ZrD2oYabn4',t:'rust',src:'EuroRust 2025',ti:'Are we desktop yet? Rust em apps desktop',d:'Palestra de Victoria Brekenfeld sobre o estado das interfaces desktop em Rust. Serve de contraponto direto ao que você usa em Qt.',dur:'palestra',code:'// GUI nativa em Rust:\n// iced, Slint, egui,\n// cosmic...'},
+{id:'kjbxxbmJCh0',t:'game',src:'GDC',ti:'Direção de arte para UI em jogos AAA',d:'Como estúdios grandes definem a linguagem visual da interface pra que ela pareça parte do mundo do jogo, e não um painel colado por cima.',dur:'palestra',code:'HUD\n├ diegética\n├ espacial\n├ meta\n└ não-diegética'},
+{id:'ONYmBBZiBj8',t:'game',src:'GDC',ti:'Um mundo criativo dentro de uma UI usável',d:'O equilíbrio entre imersão e clareza: levar o estilo do jogo pra interface sem perder a leitura rápida.',dur:'palestra',code:'imersão ◄────► clareza'},
+{id:'rnT1XBZWHMk',t:'css',src:'Chrome for Developers',ti:'CSS Wrapped 2025',d:'As 22 novidades de CSS de 2025: select customizável, carrossel nativo com ::scroll-button e ::scroll-marker, anchor positioning e mais.',dur:'Dez 2025',code:'select {\n  appearance: base-select;\n}\n.carousel::scroll-button(right) {\n  content: "→";\n}'}
+];
+const CH=[['Chrome for Developers','css'],['Kevin Powell','css'],['CSS Weekly','css'],['Qt','qt'],['KDAB','qt'],['ForrestKnight','rust'],['No Boilerplate','rust'],['Let\'s Get Rusty','rust'],['Game Maker\'s Toolkit','game'],['GDC','game']];
+const ic={save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',no:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg>'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={saved:[],hidden:[]};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem('radar')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('radar',JSON.stringify(st))}catch(e){}};
+let filt='all',last=null;
+const feed=document.getElementById('feed');
+const filters=[['all','Tudo'],...Object.entries(T).map(([k,v])=>[k,v.n]),['saved','Salvos']];
+function chips(){document.querySelectorAll('[data-chips]').forEach(el=>{el.innerHTML=filters.map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k===filt}">${esc(n)}</button>`).join('')})}
+function render(){
+ let L=V.filter(v=>!st.hidden.includes(v.id));
+ if(filt==='saved')L=L.filter(v=>st.saved.includes(v.id));else if(filt!=='all')L=L.filter(v=>v.t===filt);
+ L.sort((a,b)=>(b.short||0)-(a.short||0));
+ feed.innerHTML=L.map(v=>{const t=T[v.t];const sv=st.saved.includes(v.id);return `<article class="card" style="--c:${t.c}" data-id="${v.id}">
+ <div class="viz"><div class="vid"></div><div class="meta"><span class="tag">${esc(t.n)}</span>${v.short?'<span class="tag l">curto</span>':''}<span class="tag l">${esc(v.dur)}</span></div><pre>${esc(v.code)}</pre><div class="big" aria-hidden="true">${esc(t.g)}</div></div>
+ <div class="body"><div class="src">${esc(v.src)}</div><h2>${esc(v.ti)}</h2><p>${esc(v.d)}</p>
+ <div class="acts"><a class="watch" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+ <button class="ib" data-a="save" aria-pressed="${sv}" aria-label="Salvar">${ic.save}</button><button class="ib" data-a="no" aria-label="Não me interessa">${ic.no}</button></div></div></article>`}).join('')+
+ `<section class="card end"><div><h2>${L.length?'Você viu tudo desta semana':'Nada por aqui'}</h2><p>${filt==='saved'?'Toque no marcador de um vídeo pra guardá-lo aqui.':'A próxima leva chega na atualização semanal.'}</p></div></section>`;
+ feed.scrollTop=0;
+ feed.querySelectorAll('.card[data-id]').forEach(c=>io.observe(c));
+}
+const online=location.protocol.startsWith('http');
+if(!online){const w=document.getElementById('warn');w.style.display='block'}
+const io=new IntersectionObserver(es=>{for(const e of es){
+ const v=e.target.querySelector('.vid');if(!v||!online)continue;
+ if(e.isIntersecting&&e.intersectionRatio>.6){
+  if(!v.firstChild){const id=e.target.dataset.id;
+   v.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;}
+  v.classList.add('on');
+ }else if(v.firstChild){v.innerHTML='';v.classList.remove('on')}
+}},{root:document.getElementById('feed'),threshold:[0,.6]});
+document.getElementById('chan').innerHTML=CH.map(([n,t])=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><span style="width:10px;height:10px;border-radius:3px;background:${T[t].c}"></span>${esc(n)}</div>`).join('');
+const toast=document.getElementById('toast');let tm;
+function say(m,undo){document.getElementById('tmsg').textContent=m;document.getElementById('undo').style.display=undo?'':'none';toast.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>toast.classList.remove('on'),3500)}
+document.addEventListener('click',e=>{
+ const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;chips();render();return}
+ const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('.card').dataset.id;
+ if(b.dataset.a==='save'){const i=st.saved.indexOf(id);i<0?st.saved.push(id):st.saved.splice(i,1);b.setAttribute('aria-pressed',i<0);save();say(i<0?'Salvo':'Removido dos salvos')}
+ else{st.hidden.push(id);last=id;save();render();say('Escondido',1)}
+});
+document.getElementById('undo').addEventListener('click',()=>{if(!last)return;st.hidden=st.hidden.filter(x=>x!==last);last=null;save();render();toast.classList.remove('on')});
+function cur(){const cs=[...feed.querySelectorAll('.card')];const y=feed.scrollTop+feed.clientHeight/2;return cs.find(c=>c.offsetTop+c.offsetHeight>y)||cs[0]}
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,textarea'))return;const c=cur();if(!c)return;
+ if(e.key==='ArrowDown'||e.key==='j'){e.preventDefault();(c.nextElementSibling||c).scrollIntoView({behavior:'smooth'})}
+ else if(e.key==='ArrowUp'||e.key==='k'){e.preventDefault();(c.previousElementSibling||c).scrollIntoView({behavior:'smooth'})}
+ else if(e.key==='Enter'&&!e.target.closest('a,button')){const a=c.querySelector('.watch');if(a)a.click()}
+ else if(e.key==='s'){const b=c.querySelector('[data-a=save]');if(b)b.click()}
+});
+chips();render();
+}
+</script>
+</body>
+</html>
